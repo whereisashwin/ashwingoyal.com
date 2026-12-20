@@ -17,6 +17,8 @@ asks Claude for changes and doesn't edit files themselves.
 - `scripts/build.mjs`: zero-dependency Node build into `_site/`. It writes posts, the home page (every post),
   `/page/N/`, `/author/ashwin/…`, `/rss/`, `/author/ashwin/rss/`, the sitemaps, and the search index.
 - `scripts/check.mjs`: fails if any internal link points nowhere, or if a feed or sitemap is malformed.
+- `scripts/preview.mjs`: run by the workflow; if Pages has no custom domain yet, rewrites links for the
+  `whereisashwin.github.io/ashwingoyal.com/` address and marks pages noindex. A no-op on www.ashwingoyal.com.
 - `.github/workflows/deploy.yml`: on every push to `main` it builds, checks and publishes to GitHub Pages.
 
 ## Common requests

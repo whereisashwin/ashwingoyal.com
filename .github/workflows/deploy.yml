@@ -22,8 +22,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - id: pages
+        uses: actions/configure-pages@v5
       - run: node scripts/build.mjs
       - run: node scripts/check.mjs
+      # Until the custom domain is set, Pages serves from whereisashwin.github.io/ashwingoyal.com/:
+      # adjust links for that address (and keep it out of search). Does nothing once the domain is live.
+      - run: node scripts/preview.mjs _site "${{ steps.pages.outputs.base_url }}"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
