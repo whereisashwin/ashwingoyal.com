@@ -31,19 +31,23 @@ for (const f of files.filter((f) => f.endsWith(".html") && !f.includes(path.join
 
 for (const f of fs.readdirSync(path.join(ROOT, "content/posts"))) {
   const slug = f.replace(/\.html$/, "");
-  if (!fs.existsSync(path.join(OUT, slug, "index.html"))) problems.push("post " + slug + " was not built");
+  const page = path.join(OUT, slug, "index.html");
+  if (!fs.existsSync(page)) problems.push("post " + slug + " was not built");
+  else if (!fs.readFileSync(page, "utf8").includes('<link rel="canonical" href="https://www.ashwingoyal.com/' + slug + '/">')) problems.push("post " + slug + " was overwritten by something else");
 }
 
-for (const f of ["rss/index.html", "sitemap.xml", "sitemap-posts.xml", "sitemap-pages.xml", "sitemap-authors.xml"]) {
+for (const f of ["rss/index.html", "author/ashwin/rss/index.html", "feed/index.html", "rss.xml", "sitemap.xml", "sitemap-posts.xml", "sitemap-pages.xml", "sitemap-authors.xml"]) {
   const t = fs.readFileSync(path.join(OUT, f), "utf8");
   if (!t.startsWith('<?xml version="1.0" encoding="UTF-8"?>')) problems.push(f + " is not XML");
   const open = (t.match(/<(item|url|sitemap)>/g) || []).length, close = (t.match(/<\/(item|url|sitemap)>/g) || []).length;
   if (open !== close) problems.push(f + " has unbalanced entries");
+  if ((t.match(/<!\[CDATA\[/g) || []).length !== (t.match(/\]\]>/g) || []).length) problems.push(f + " has broken CDATA");
 }
 JSON.parse(fs.readFileSync(path.join(OUT, "ghost/api/content/search-index/posts/index.html"), "utf8"));
 if (fs.readFileSync(path.join(OUT, "CNAME"), "utf8").trim() !== "www.ashwingoyal.com") problems.push("CNAME must say www.ashwingoyal.com");
 
 if (problems.length) {
+  problems.splice(0, problems.length, ...new Set(problems));
   console.error(problems.length + " problem(s):\n  " + [...new Set(problems)].slice(0, 50).join("\n  "));
   process.exit(1);
 }

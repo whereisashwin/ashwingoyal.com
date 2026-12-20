@@ -11,6 +11,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.resolve(ROOT, process.argv[2] || "_site");
+// The output directory is wiped first, so never let it be the repo or anything holding sources.
+if (OUT === ROOT || ROOT.startsWith(OUT + path.sep) || ["content", "templates", "static", "scripts", ".git", ".github"].some((d) => (OUT + path.sep).startsWith(path.join(ROOT, d) + path.sep)))
+  throw new Error("refusing to build into " + OUT + ": it would delete source files");
 const SITE = JSON.parse(fs.readFileSync(path.join(ROOT, "content/site.json"), "utf8"));
 const BASE = SITE.url; // https://www.ashwingoyal.com/
 const TZ = SITE.timezone; // dates on the page are shown in this zone, as Ghost did
@@ -26,6 +29,7 @@ const hbs = (s) => String(s).replace(/[&<>"'`=]/g, (c) => ({ "&": "&amp;", "<": 
 const lodash = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- content ----------
+const RESERVED = ["rss", "feed", "page", "author", "ghost", "amp", "content", "assets", "public", "tag", "p"];
 function parsePost(file) {
   const raw = fs.readFileSync(file, "utf8");
   const m = raw.match(/^---\n([\s\S]*?)\n---\n/);
@@ -39,24 +43,39 @@ function parsePost(file) {
     catch (e) { throw new Error(file + ": front matter line for '" + key + "' must be a JSON value (quote strings)"); }
   }
   for (const k of ["title", "slug", "published_at"]) if (!meta[k]) throw new Error(file + ": front matter needs " + k);
+  for (const k of ["published_at", "updated_at"])
+    if (meta[k] && (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(meta[k]) || isNaN(new Date(meta[k]))))
+      throw new Error(file + ": " + k + " must be an ISO time with Z or an offset, like 2026-12-20T09:00:00+05:30");
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(meta.slug)) throw new Error(file + ": slug must be lowercase letters, digits and single hyphens");
+  if (RESERVED.includes(meta.slug)) throw new Error(file + ": slug '" + meta.slug + "' is used by the site itself");
   meta.html = raw.slice(m[0].length).replace(/\n+$/, "");
   meta.updated_at = meta.updated_at || meta.published_at;
   meta.id = meta.id || meta.slug;
   return meta;
 }
 
-const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", "#39": "'", "#x27": "'" };
-const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+const ENTITIES = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", mdash: "\u2014", ndash: "\u2013", hellip: "\u2026",
+  lsquo: "\u2018", rsquo: "\u2019", ldquo: "\u201c", rdquo: "\u201d", copy: "\u00a9", reg: "\u00ae", trade: "\u2122",
+  times: "\u00d7", middot: "\u00b7", bull: "\u2022", deg: "\u00b0", eacute: "\u00e9", rarr: "\u2192", larr: "\u2190",
+  frac12: "\u00bd", frac14: "\u00bc", frac34: "\u00be", euro: "\u20ac", pound: "\u00a3", laquo: "\u00ab", raquo: "\u00bb",
+};
+// Entities in post HTML; an unknown name fails the build rather than leaking "&foo;" into excerpts and feeds.
+const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (m, e) => {
   if (e[0] === "#") return String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
-  return ENTITIES[e.toLowerCase()] ?? m;
+  const c = ENTITIES[e] ?? ENTITIES[e.toLowerCase()];
+  if (c === undefined) throw new Error("unknown HTML entity " + m + ": write the character itself");
+  return c;
 });
+// a tag (quote-aware, so "a > b" in an attribute doesn't end it) or a comment
+const TAG = /<!--[\s\S]*?-->|<(?:[^>"']|"[^"]*"|'[^']*')+>/g;
 // Ghost's plaintext: block elements become paragraphs separated by a blank line.
 function plaintext(html) {
   let s = html
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|h[1-6]|blockquote|li|figure|figcaption|pre|div|ul|ol|hr)>/gi, "$&\n\n")
     .replace(/<hr\s*\/?>/gi, "\n\n")
-    .replace(/<[^>]+>/g, "");
+    .replace(TAG, "");
   s = decode(s).replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n");
   return s.trim();
 }
@@ -64,7 +83,7 @@ const excerptOf = (p) => p.custom_excerpt || p.excerpt || plaintext(p.html).slic
 // Ghost's {{excerpt}} and meta descriptions keep the first 50 words, counted the way the
 // `downsize` library counts them: letters, digits, '-' and ASCII "'" make words, so a curly
 // apostrophe splits "I’m" in two. The cut lands just after the 50th word ends, then is trimmed.
-const WORD = /[\p{L}0-9\-']/iu;
+const WORD = /[\p{L}\p{M}0-9\-']/iu; // \p{M} keeps Devanagari vowel signs inside their word
 function words(text, n = 50) {
   let out = "", inWord = false, count = 0;
   for (let i = 0; i < text.length; i++) {
@@ -195,13 +214,21 @@ for (let n = 1; n <= pages; n++) {
     relLinks(fill(t, { CARDS: cards, PAGE: String(n) }), "author/" + SITE.author.slug + "/", n));
 }
 
+// Ghost redirected these; a static host can't, so leave a page that forwards (and tells search engines where the page lives).
+const forward = (to) => '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Redirecting…</title><link rel="canonical" href="' + to +
+  '"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=' + to + '"></head><body><a href="' + to + '">' + to + "</a></body></html>\n";
+write("page/1/index.html", forward(BASE));
+write("author/" + SITE.author.slug + "/page/1/index.html", forward(BASE + "author/" + SITE.author.slug + "/"));
+write("amp/index.html", forward(BASE));
+
 // RSS: the 15 newest posts, as Ghost's feed did. Ghost ran each post's HTML through cheerio,
 // which writes quotes, apostrophes and every non-ASCII character as entities, and cut the
 // <description> at 50 words of that HTML with `downsize`.
 const encodeXML = (s) => s.replace(/[&<>"']|[^\x00-\x7f]/gu, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c] || "&#x" + c.codePointAt(0).toString(16).toUpperCase() + ";"));
 function cheerioHtml(html) {
-  return html.replace(/(<[^>]+>)|([^<]+)/g, (m, tag, text) => {
+  return html.replace(new RegExp("(" + TAG.source + ")|([^<]+|<)", "g"), (m, tag, text) => {
     if (text !== undefined) return encodeXML(decode(text));
+    if (tag.startsWith("<!--")) return tag;
     return tag.replace(/(\s[\w:-]+=)"([^"]*)"/g, (mm, k, v) => k + '"' + decode(v).replace(/[&"]|[^\x00-\x7f]/gu, (c) => ({ "&": "&amp;", '"': "&quot;" }[c] || "&#x" + c.codePointAt(0).toString(16).toUpperCase() + ";")) + '"');
   });
 }
@@ -243,15 +270,17 @@ function downsizeHtml(text, limit = 50) {
   while (stack.length) { const n = tagName(stack.pop()); if (n) out += "</" + n + ">"; }
   return out;
 }
+// CDATA can't contain "]]>", so split it the way Ghost's feed library did.
+const cdata = (s) => "<![CDATA[" + String(s).replace(/]]>/g, "]]]]><![CDATA[>") + "]]>";
 function rss(title, selfUrl) {
   const items = posts.slice(0, 15).map((p) => {
     const html = cheerioHtml(p.html);
-    return "<item><title><![CDATA[" + p.title + "]]></title>" +
-      "<description><![CDATA[" + (p.custom_excerpt || p.meta_description || downsizeHtml(html)) + "]]></description>" +
+    return "<item><title>" + cdata(p.title) + "</title>" +
+      "<description>" + cdata(p.custom_excerpt || p.meta_description || downsizeHtml(html)) + "</description>" +
       "<link>" + p.url + "</link><guid isPermaLink=\"false\">" + p.id + "</guid>" +
       "<dc:creator><![CDATA[" + SITE.author.name + "]]></dc:creator>" +
       "<pubDate>" + rfc822(p.published_at) + "</pubDate>" +
-      "<content:encoded><![CDATA[" + html + "]]></content:encoded></item>";
+      "<content:encoded>" + cdata(html) + "</content:encoded></item>";
   }).join("");
   return '<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>' +
     "<title><![CDATA[" + title + "]]></title><description><![CDATA[" + SITE.description + "]]></description>" +
@@ -260,6 +289,8 @@ function rss(title, selfUrl) {
     '<atom:link href="' + selfUrl + '" rel="self" type="application/rss+xml"/><ttl>60</ttl>' + items + "</channel></rss>";
 }
 write("rss/index.html", rss(SITE.title, BASE + "rss/"));
+write("feed/index.html", rss(SITE.title, BASE + "rss/")); // Ghost redirected /feed/ to /rss/; GitHub Pages can't redirect, so serve the feed itself
+write("rss.xml", rss(SITE.title, BASE + "rss/")); // same feed with an XML file type, for readers that insist
 write("author/" + SITE.author.slug + "/rss/index.html", rss(SITE.author.name + " - " + SITE.title, BASE + "author/" + SITE.author.slug + "/rss/"));
 
 // sitemaps

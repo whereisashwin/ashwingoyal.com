@@ -27,6 +27,10 @@ asks Claude for changes and doesn't edit files themselves.
 - **Edit a post:** change the body or title in its file and bump `updated_at` to now (this feeds the sitemap and search index).
 - **Unpublish a post:** delete its file. Its URL will then 404, so ask first.
 - **Never rename a slug** of a published post without asking: that changes its URL and breaks links.
+- Write characters directly (— ’ … é) rather than named entities; the build rejects entity names it doesn't know.
+- There are no drafts or scheduling: any file in `content/posts/` is published on the next push, even with a future date.
+  Keep drafts out of the folder, and give each post its own `published_at` (times must include `Z` or an offset like `+05:30`).
+- Slugs are lowercase letters, digits and hyphens. `rss`, `feed`, `page`, `author`, `ghost`, `amp` and a few others are reserved.
 - **Images:** put them under `static/content/images/YYYY/MM/` and reference them as `/content/images/...`.
 - Before committing, run `node scripts/build.mjs && node scripts/check.mjs`. Then commit to `main` and push, and the site updates in a minute or two.
 
@@ -37,6 +41,10 @@ build timestamps. The odd-looking rules in `build.mjs` (50-word excerpts counted
 `/page/2/` repeating the first 16 posts, the home list breaking every 100 cards, RSS entity encoding) reproduce
 what Ghost did. Keep them. Three old posts carry an `excerpt:` line holding Ghost's exact excerpt, because
 their list or heading markup produced a slightly different plain text. New posts don't need one.
+
+Aliases Ghost answered with redirects are served as static files: `/feed/` and `/rss.xml` (copies of the feed),
+and `/page/1/`, `/author/ashwin/page/1/`, `/amp/` (pages that forward). GitHub Pages serves `/rss/` as text/html;
+feed readers cope, and the URL must not change.
 
 Ghost features not carried over: the admin editor, members/newsletters (already off), comments (already off),
 and the `/ghost/` admin URLs. The hidden search button still works because its index is published at the same path.
