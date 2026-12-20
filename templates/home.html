@@ -47,6 +47,8 @@ h1{
   animation:rise 1.4s cubic-bezier(.2,.7,.2,1) both;
 }
 h1 em{font-style:italic;letter-spacing:-.035em}
+h1 a{color:inherit;text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:max(1px,.01em);text-underline-offset:.14em;text-decoration-skip-ink:auto;transition:text-decoration-color .3s}
+h1 a:hover,h1 a:focus-visible{text-decoration-color:currentColor}
 footer{
   font-family:var(--sans);font-size:.75rem;letter-spacing:.16em;color:var(--muted);
   animation:fade 1.2s ease .9s both;
@@ -61,12 +63,12 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius
   h1 em{display:block;font-size:1.42em;line-height:.85;margin-left:-.02em}
   footer{letter-spacing:.12em}
 }
-@media (prefers-reduced-motion:reduce){h1,footer{animation:none}footer a{transition:none}}
+@media (prefers-reduced-motion:reduce){h1,footer{animation:none}footer a,h1 a{transition:none}}
 </style>
 </head>
 <body>
 <main>
-  <h1>hi, i&rsquo;m <em>ashwin.</em></h1>
+  <h1><a href="https://www.linkedin.com/in/whereisashwin/" rel="me">hi, i&rsquo;m <em>ashwin.</em></a></h1>
 </main>
 <footer>formerly <a href="/archive/">observed and noted</a></footer>
 </body>
