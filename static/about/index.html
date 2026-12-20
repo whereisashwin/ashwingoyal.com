@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <title>About</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <link rel="preload" as="style" href="/assets/built/screen.css?v=4c51a2d8d2">
+    <link rel="preload" as="script" href="/assets/built/source.js?v=4c51a2d8d2">
+
+    <link rel="stylesheet" type="text/css" href="/assets/built/screen.css?v=4c51a2d8d2">
+
+    <style>
+        :root {
+            --background-color: #ffffff
+        }
+    </style>
+
+    
+
+    <script>
+        /* The script for calculating the color contrast has been taken from
+        https://gomakethings.com/dynamically-changing-the-text-color-based-on-background-color-contrast-with-vanilla-js/ */
+        var accentColor = getComputedStyle(document.documentElement).getPropertyValue('--background-color');
+        accentColor = accentColor.trim().slice(1);
+        var r = parseInt(accentColor.substr(0, 2), 16);
+        var g = parseInt(accentColor.substr(2, 2), 16);
+        var b = parseInt(accentColor.substr(4, 2), 16);
+        var yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+        var textColor = (yiq >= 128) ? 'dark' : 'light';
+
+        document.documentElement.className = `has-${textColor}-text`;
+    </script>
+
+        <meta name="theme-color" content="#F5F5DC" />
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap">
+        <style>
+            /* Update font */
+            :root {
+                --font-sans: Jost, Helvetica, Arial, sans-serif !important;
+            }
+
+            /* Lower case article titles */
+            .gh-article-title, .gh-card-title, .gh-container-title {
+                text-transform: lowercase;
+            }
+
+            /* Hide more, menu, more, search */
+            .gh-more, .gh-search, .gh-burger, .gh-navigation-actions {
+                display: none !important;
+            }
+
+            /* Adjust default footer */
+            .gh-footer {
+                margin-top: 9vw;
+            }
+
+            .gh-footer-bar {
+                border-block: none;
+                border-top: 1px solid var(--color-border);
+                margin-bottom: 0;
+                padding-block: 18px;
+            }
+
+            .underline {
+                text-decoration: underline;
+            }
+
+            /* Visible only to screen readers and search engines */
+            .gh-visually-hidden {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                margin: -1px;
+                padding: 0;
+                overflow: hidden;
+                clip: rect(0, 0, 0, 0);
+                white-space: nowrap;
+                border: 0;
+            }
+
+            /* Previous and next posts */
+            .post-template .gh-container.is-grid .gh-feed {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .post-template .gh-container.is-grid .gh-feed .next-post article:last-child {
+                text-align: right;
+            }
+
+            .post-template .gh-container.is-grid .gh-feed article:last-child .gh-card-meta {
+                display: block;
+            }
+
+            .gh-card-excerpt {
+                overflow: hidden;
+            }
+
+            .gh-card-tag {
+                display: block;
+            }
+
+            /* Article meta */
+            .gh-article-meta {
+                margin-left: 0;
+            }
+
+            .gh-article-author-image, .gh-article-author-name, .gh-article-meta-length {
+                display: none;
+            }
+
+            /* Uppercase dates */
+            time {
+                text-transform: uppercase;
+            }
+
+            /* Links */
+            a {
+                color: var(--color-primary-text) !important;
+            }
+        </style>
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-YH821657YK"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-YH821657YK');
+        </script>
+        
+
+    <link rel="icon" href="https://www.ashwingoyal.com/content/images/size/w256h256/2024/01/favicon.png" type="image/png">
+    <link rel="canonical" href="https://www.ashwingoyal.com/about/">
+    <meta name="referrer" content="no-referrer-when-downgrade">
+    
+    <meta property="og:site_name" content="observed and noted">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="About">
+    <meta property="og:description" content="everyday observations, plainly noted by ashwin goyal">
+    <meta property="og:url" content="https://www.ashwingoyal.com/about/">
+    <meta property="og:image" content="https://www.ashwingoyal.com/content/images/2026/09/og-image-2.png">
+    <meta property="article:published_time" content="2024-01-27T13:50:49.000Z">
+    <meta property="article:modified_time" content="2024-08-01T20:20:12.000Z">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="About">
+    <meta name="twitter:description" content="everyday observations, plainly noted by ashwin goyal">
+    <meta name="twitter:url" content="https://www.ashwingoyal.com/about/">
+    <meta name="twitter:image" content="https://www.ashwingoyal.com/content/images/2026/09/og-image-3.png">
+    <meta name="twitter:label1" content="Written by">
+    <meta name="twitter:data1" content="Ashwin Goyal">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "publisher": {
+        "@type": "Organization",
+        "name": "observed and noted",
+        "url": "https://www.ashwingoyal.com/",
+        "logo": {
+            "@type": "ImageObject",
+            "url": "https://www.ashwingoyal.com/content/images/size/w256h256/2024/01/favicon.png",
+            "width": 60,
+            "height": 60
+        }
+    },
+    "author": {
+        "@type": "Person",
+        "name": "Ashwin Goyal",
+        "url": "https://www.ashwingoyal.com/author/ashwin/",
+        "sameAs": []
+    },
+    "headline": "About",
+    "url": "https://www.ashwingoyal.com/about/",
+    "datePublished": "2024-01-27T13:50:49.000Z",
+    "dateModified": "2024-08-01T20:20:12.000Z",
+    "description": "everyday observations, plainly noted by ashwin goyal",
+    "mainEntityOfPage": "https://www.ashwingoyal.com/about/"
+}
+    </script>
+
+    <meta name="generator" content="Ghost 5.130">
+    <link rel="alternate" type="application/rss+xml" title="observed and noted" href="https://www.ashwingoyal.com/rss/">
+    
+    <script defer src="https://cdn.jsdelivr.net/ghost/sodo-search@~1.8/umd/sodo-search.min.js" data-key="8157673baefb4bc047b8ed4d7e" data-styles="https://cdn.jsdelivr.net/ghost/sodo-search@~1.8/umd/main.css" data-sodo-search="https://www.ashwingoyal.com/" data-locale="en" crossorigin="anonymous"></script>
+    
+    <link href="https://www.ashwingoyal.com/webmentions/receive/" rel="webmention">
+    <script defer src="/public/cards.min.js?v=4c51a2d8d2"></script><style>:root {--ghost-accent-color: #F5F5DC;}</style>
+    <link rel="stylesheet" type="text/css" href="/public/cards.min.css?v=4c51a2d8d2">
+    <style>
+</style>
+</head>
+<body class="page-template page-about has-sans-title has-sans-body">
+
+<div class="gh-viewport">
+
+
+    <header id="gh-navigation" class="gh-navigation is-middle-logo has-accent-color gh-outer">
+    <div class="gh-navigation-inner gh-inner">
+
+        <div class="gh-navigation-brand">
+            <a class="gh-navigation-logo is-title" href="https://www.ashwingoyal.com">
+                    observed and noted
+            </a>
+            <button class="gh-search gh-icon-button" aria-label="Search this site" data-ghost-search>
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="20" height="20"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg></button>            <button class="gh-burger gh-icon-button">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path></svg>                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>            </button>
+        </div>
+
+        <nav class="gh-navigation-menu">
+            
+        </nav>
+
+        <div class="gh-navigation-actions">
+                    <button class="gh-search gh-icon-button" aria-label="Search this site" data-ghost-search>
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="20" height="20"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg></button>        </div>
+
+    </div>
+</header>
+
+    
+
+<main class="gh-main">
+    <article class="gh-article post no-image">
+
+            <header class="gh-article-header gh-canvas">
+                <h1 class="gh-article-title is-title">About</h1>
+                            </header>
+
+        <section class="gh-content gh-canvas is-body">
+            <p><a href="https://www.ashwingoyal.com/" rel="noreferrer">everyday observations, plainly noted</a> by&nbsp;<a href="https://www.linkedin.com/in/whereisashwin/?ref=ashwingoyal.com">ashwin goyal</a></p>
+        </section>
+
+    </article>
+</main>
+
+
+    
+    <footer class="gh-footer gh-outer">
+    <div class="gh-footer-inner gh-inner">
+
+        <div class="gh-footer-bar">
+        </div>
+
+        <section class="gh-footer-signup">
+            <h2 class="gh-footer-signup-header is-title">
+                <a href="https://www.ashwingoyal.com">observed and noted</a>
+            </h2>
+            <p class="gh-footer-signup-subhead is-body">
+                everyday observations, plainly noted by <a href="https://www.linkedin.com/in/whereisashwin/" class="underline">ashwin goyal</a>
+            </p>
+
+        </section>
+    </div>
+</footer>    
+</div>
+
+    <div class="pswp" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="pswp__bg"></div>
+
+    <div class="pswp__scroll-wrap">
+        <div class="pswp__container">
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+        </div>
+
+        <div class="pswp__ui pswp__ui--hidden">
+            <div class="pswp__top-bar">
+                <div class="pswp__counter"></div>
+
+                <button class="pswp__button pswp__button--close" title="Close (Esc)"></button>
+                <button class="pswp__button pswp__button--share" title="Share"></button>
+                <button class="pswp__button pswp__button--fs" title="Toggle fullscreen"></button>
+                <button class="pswp__button pswp__button--zoom" title="Zoom in/out"></button>
+
+                <div class="pswp__preloader">
+                    <div class="pswp__preloader__icn">
+                        <div class="pswp__preloader__cut">
+                            <div class="pswp__preloader__donut"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pswp__share-modal pswp__share-modal--hidden pswp__single-tap">
+                <div class="pswp__share-tooltip"></div>
+            </div>
+
+            <button class="pswp__button pswp__button--arrow--left" title="Previous (arrow left)"></button>
+            <button class="pswp__button pswp__button--arrow--right" title="Next (arrow right)"></button>
+
+            <div class="pswp__caption">
+                <div class="pswp__caption__center"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="/assets/built/source.js?v=4c51a2d8d2"></script>
+
+
+
+</body>
+</html>
