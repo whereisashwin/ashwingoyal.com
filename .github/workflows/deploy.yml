@@ -18,8 +18,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - id: pages
@@ -29,7 +29,14 @@ jobs:
       # Until the custom domain is set, Pages serves from whereisashwin.github.io/ashwingoyal.com/:
       # adjust links for that address (and keep it out of search). Does nothing once the domain is live.
       - run: node scripts/preview.mjs _site "${{ steps.pages.outputs.base_url }}"
-      - uses: actions/upload-pages-artifact@v3
+      - name: On the real domain, the artifact must be the production build
+        run: |
+          echo "Pages address: ${{ steps.pages.outputs.base_url }}"
+          if [[ "${{ steps.pages.outputs.base_url }}" == *"//www.ashwingoyal.com"* ]]; then
+            ! grep -q 'noindex, nofollow' _site/index.html
+            grep -q 'href="/assets/built/screen.css' _site/index.html
+          fi
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
@@ -41,4 +48,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

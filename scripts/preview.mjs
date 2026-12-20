@@ -11,15 +11,19 @@ const [dir, base] = process.argv.slice(2);
 const PROD = "https://www.ashwingoyal.com";
 if (!dir || !base) { console.error("usage: node scripts/preview.mjs <built-dir> <base-url>"); process.exit(1); }
 const to = base.replace(/\/$/, "");
-if (to === PROD) { console.log("production address: nothing to rewrite"); process.exit(0); }
-const prefix = new URL(to).pathname.replace(/\/$/, ""); // "/ashwingoyal.com"
+// Any address on the real host (http or https, before or after HTTPS is enforced) is production.
+if (new URL(to).host === new URL(PROD).host) { console.log("production address (" + to + "): nothing to rewrite"); process.exit(0); }
+const target = new URL(to);
+const prefix = target.pathname.replace(/\/$/, ""); // "/ashwingoyal.com"
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 let n = 0;
 for (const f of walk(dir)) {
   if (!/\.(html|xml|css|js|json)$/.test(f) && !f.endsWith("CNAME")) continue;
   let t = fs.readFileSync(f, "utf8"), o = t;
-  t = t.split(PROD + "/").join(to + "/").split(PROD + '"').join(to + '/"').split("//www.ashwingoyal.com/").join(to.replace(/^https:/, "") + "/");
+  // one pass, so nothing already rewritten is rewritten again
+  t = t.replace(/(https:)?\/\/www\.ashwingoyal\.com(\/|")/g, (m, scheme, end) =>
+    (scheme ? target.protocol : "") + "//" + target.host + prefix + "/" + (end === '"' ? '"' : ""));
   // root-relative attributes and srcset entries: "/x" → "/ashwingoyal.com/x" (not "//host")
   t = t.replace(/((?:href|src|action|data-src)=")\/(?!\/)/g, "$1" + prefix + "/");
   t = t.replace(/(srcset="[^"]*")/g, (m) => m.replace(/(^srcset="|,\s*)\/(?!\/)/g, "$1" + prefix + "/"));

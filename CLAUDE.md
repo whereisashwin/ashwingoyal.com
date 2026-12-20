@@ -19,6 +19,8 @@ asks Claude for changes and doesn't edit files themselves.
 - `scripts/check.mjs`: fails if any internal link points nowhere, or if a feed or sitemap is malformed.
 - `scripts/preview.mjs`: run by the workflow; if Pages has no custom domain yet, rewrites links for the
   `whereisashwin.github.io/ashwingoyal.com/` address and marks pages noindex. A no-op on www.ashwingoyal.com.
+- The custom domain lives in the repo's Pages settings; `static/CNAME` is informational for Actions deploys.
+  Changing the domain there does not redeploy: re-run the workflow afterwards so the preview rewrite switches off.
 - `.github/workflows/deploy.yml`: on every push to `main` it builds, checks and publishes to GitHub Pages.
 
 ## Common requests
