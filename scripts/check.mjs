@@ -36,13 +36,17 @@ for (const f of fs.readdirSync(path.join(ROOT, "content/posts"))) {
   else if (!fs.readFileSync(page, "utf8").includes('<link rel="canonical" href="https://www.ashwingoyal.com/' + slug + '/">')) problems.push("post " + slug + " was overwritten by something else");
 }
 
-for (const f of ["rss/index.html", "author/ashwin/rss/index.html", "feed/index.html", "rss.xml", "sitemap.xml", "sitemap-posts.xml", "sitemap-pages.xml", "sitemap-authors.xml"]) {
+for (const f of ["rss/index.html", "sitemap.xml", "sitemap-posts.xml", "sitemap-pages.xml"]) {
   const t = fs.readFileSync(path.join(OUT, f), "utf8");
   if (!t.startsWith('<?xml version="1.0" encoding="UTF-8"?>')) problems.push(f + " is not XML");
   const open = (t.match(/<(item|url|sitemap)>/g) || []).length, close = (t.match(/<\/(item|url|sitemap)>/g) || []).length;
   if (open !== close) problems.push(f + " has unbalanced entries");
   if ((t.match(/<!\[CDATA\[/g) || []).length !== (t.match(/\]\]>/g) || []).length) problems.push(f + " has broken CDATA");
 }
+// every URL the sitemaps list must exist
+for (const f of ["sitemap.xml", "sitemap-posts.xml", "sitemap-pages.xml"])
+  for (const [, u] of fs.readFileSync(path.join(OUT, f), "utf8").matchAll(/<loc>([^<]+)<\/loc>/g))
+    if (!exists(u.replace(HOST, "") || "/")) problems.push(f + " lists missing " + u);
 JSON.parse(fs.readFileSync(path.join(OUT, "ghost/api/content/search-index/posts/index.html"), "utf8"));
 if (fs.readFileSync(path.join(OUT, "CNAME"), "utf8").trim() !== "www.ashwingoyal.com") problems.push("CNAME must say www.ashwingoyal.com");
 

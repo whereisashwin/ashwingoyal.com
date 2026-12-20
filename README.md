@@ -6,7 +6,7 @@ Formerly a Ghost blog on a $6/month droplet, now a static site on GitHub Pages (
 
 ```bash
 node scripts/build.mjs     # build into _site/
-node scripts/check.mjs     # verify links, feeds and sitemaps
+node scripts/check.mjs     # verify links, the feed and sitemaps
 python3 -m http.server -d _site 8000
 ```
 

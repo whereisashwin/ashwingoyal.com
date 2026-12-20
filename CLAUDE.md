@@ -9,14 +9,14 @@ asks Claude for changes and doesn't edit files themselves.
 - `content/posts/<slug>.html`: one file per post. Front matter between `---` lines, one
   `key: <JSON value>` per line (strings are quoted), then the post body as HTML.
   The URL is `https://www.ashwingoyal.com/<slug>/`.
-- `content/site.json`: site title, description, timezone (Asia/Kolkata, used for dates shown on pages), posts per page.
+- `content/site.json`: site title, description, timezone (Asia/Kolkata, used for dates shown on pages).
 - `templates/`: cut from the pages Ghost rendered, with `{{PLACEHOLDERS}}`. Don't reformat them: whitespace is deliberate.
-- `static/`: copied as-is. It holds the theme (`assets/`, `public/`), images (`content/images/`), the three
-  standalone pages (`about/`, `baby-essentials/`, `essential-books/`: edit their `index.html` directly),
+- `static/`: copied as-is. It holds the theme (`assets/`, `public/`), images (`content/images/`), the two
+  standalone pages (`baby-essentials/`, `essential-books/`: edit their `index.html` directly),
   `404.html`, `robots.txt`, `CNAME`, and the search box's author/tag index.
 - `scripts/build.mjs`: zero-dependency Node build into `_site/`. It writes posts, the home page (every post),
-  `/page/N/`, `/author/ashwin/…`, `/rss/`, `/author/ashwin/rss/`, the sitemaps, and the search index.
-- `scripts/check.mjs`: fails if any internal link points nowhere, or if a feed or sitemap is malformed.
+  `/rss/`, the sitemaps, and the search index.
+- `scripts/check.mjs`: fails if any internal link or sitemap URL points nowhere, or if the feed or a sitemap is malformed.
 - `scripts/preview.mjs`: run by the workflow; if Pages has no custom domain yet, rewrites links for the
   `whereisashwin.github.io/ashwingoyal.com/` address and marks pages noindex. A no-op on www.ashwingoyal.com.
 - The custom domain lives in the repo's Pages settings; `static/CNAME` is informational for Actions deploys.
@@ -34,21 +34,22 @@ asks Claude for changes and doesn't edit files themselves.
 - Write characters directly (— ’ … é) rather than named entities; the build rejects entity names it doesn't know.
 - There are no drafts or scheduling: any file in `content/posts/` is published on the next push, even with a future date.
   Keep drafts out of the folder, and give each post its own `published_at` (times must include `Z` or an offset like `+05:30`).
-- Slugs are lowercase letters, digits and hyphens. `rss`, `feed`, `page`, `author`, `ghost`, `amp` and a few others are reserved.
+- Slugs are lowercase letters, digits and hyphens. `rss`, `ghost`, `content`, `assets` and `public` are reserved.
 - **Images:** put them under `static/content/images/YYYY/MM/` and reference them as `/content/images/...`.
 - Before committing, run `node scripts/build.mjs && node scripts/check.mjs`. Then commit to `main` and push, and the site updates in a minute or two.
 
 ## Fidelity notes
 
-The generator was checked against a full crawl of the Ghost site: all 395 files matched byte for byte, apart from
+Before the December 2026 trim (below), the generator was checked against a full crawl of the Ghost site: all 395 files matched byte for byte, apart from
 build timestamps. The odd-looking rules in `build.mjs` (50-word excerpts counted the way `downsize` counts them,
-`/page/2/` repeating the first 16 posts, the home list breaking every 100 cards, RSS entity encoding) reproduce
+the home list breaking every 100 cards, RSS entity encoding) reproduce
 what Ghost did. Keep them. Three old posts carry an `excerpt:` line holding Ghost's exact excerpt, because
 their list or heading markup produced a slightly different plain text. New posts don't need one.
 
-Aliases Ghost answered with redirects are served as static files: `/feed/` and `/rss.xml` (copies of the feed),
-and `/page/1/`, `/author/ashwin/page/1/`, `/amp/` (pages that forward). GitHub Pages serves `/rss/` as text/html;
-feed readers cope, and the URL must not change.
+Trimmed on purpose in December 2026, so these Ghost URLs now 404: `/about/`, the `/page/N/` and
+`/author/ashwin/…` listings (pages and feed), and the `/feed/`, `/rss.xml`, `/amp/` aliases. The sitemaps list
+the home page, the two standalone pages and every post. Only `/rss/` remains as a feed; GitHub Pages serves it
+as text/html, feed readers cope, and the URL must not change.
 
 Ghost features not carried over: the admin editor, members/newsletters (already off), comments (already off),
 and the `/ghost/` admin URLs. The hidden search button still works because its index is published at the same path.

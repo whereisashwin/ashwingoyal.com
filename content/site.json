@@ -3,6 +3,7 @@
   "description": "everyday observations, plainly noted",
   "url": "https://www.ashwingoyal.com/",
   "timezone": "Asia/Kolkata",
-  "posts_per_page": 16,
-  "author": { "slug": "ashwin", "name": "Ashwin Goyal", "updated_at": "2026-12-02T00:50:24.000Z" }
+  "author": {
+    "name": "Ashwin Goyal"
+  }
 }

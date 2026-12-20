@@ -29,7 +29,7 @@ const hbs = (s) => String(s).replace(/[&<>"'`=]/g, (c) => ({ "&": "&amp;", "<": 
 const lodash = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- content ----------
-const RESERVED = ["rss", "feed", "page", "author", "ghost", "amp", "content", "assets", "public", "tag", "p"];
+const RESERVED = ["rss", "ghost", "content", "assets", "public"];
 function parsePost(file) {
   const raw = fs.readFileSync(file, "utf8");
   const m = raw.match(/^---\n([\s\S]*?)\n---\n/);
@@ -182,44 +182,11 @@ posts.forEach((p, i) => {
   }));
 });
 
-// listings: home shows every post; /page/2/ repeats the first page's 16 and adds the next 16
-// (a quirk of the theme that Ghost served); /page/N/ for N≥3 and the author pages are plain pages of 16.
-const PER = SITE.posts_per_page;
-// Ghost's paginated queries broke publish-time ties the other way round (lower id first).
-const paged = [...posts].sort((a, b) => new Date(b.published_at) - new Date(a.published_at) || (a.id < b.id ? -1 : 1));
-const pages = Math.max(1, Math.ceil(posts.length / PER));
-const relLinks = (t, prefix, n) => {
-  const prev = n === 2 ? BASE + prefix : BASE + prefix + "page/" + (n - 1) + "/";
-  return t.replace(/    <link rel="prev" href="[^"]*">\n/, n > 1 ? '    <link rel="prev" href="' + prev + '">\n' : "")
-    .replace(/    <link rel="next" href="[^"]*">\n/, n < pages ? '    <link rel="next" href="' + BASE + prefix + "page/" + (n + 1) + '/">\n' : "");
-};
+// The home page lists every post. (Ghost also had /page/N/ and /author/ashwin/ listings; they were
+// dropped on purpose in December 2026, so their URLs now 404.)
 const HOME = tpl("home.html");
 // Ghost fetched the home list 100 posts at a time, which left a line break between batches.
-write("index.html", relLinks(fill(HOME, { CARDS: posts.map((p, i) => (i && i % 100 === 0 ? "\n" : "") + card(p)).join("") }), "", 1));
-const PAGED = tpl("paged.html"), APAGED = tpl("author-paged.html"), AUTHOR = tpl("author.html");
-const SEP = "                                ";
-for (let n = 2; n <= pages; n++) {
-  const slice = n === 2 ? paged.slice(0, 2 * PER) : paged.slice((n - 1) * PER, n * PER);
-  let html = fill(PAGED, { CARDS: slice.map((p) => card(p)).join("                        "), PAGE: String(n) });
-  if (n === 2) { // page 2 printed the first page's posts with wider indentation, then its own
-    const first = slice.slice(0, PER).map((p) => card(p)).join(SEP), rest = slice.slice(PER).map((p) => card(p)).join("                        ");
-    html = html.replace(/<div class="gh-feed">\s*[\s\S]*<\/article>/, () => '<div class="gh-feed">\n\n\n' + SEP + first + (rest ? "                        " + rest : ""));
-  }
-  write("page/" + n + "/index.html", relLinks(html, "", n));
-}
-for (let n = 1; n <= pages; n++) {
-  const cards = paged.slice((n - 1) * PER, n * PER).map((p) => card(p)).join("                        ");
-  const t = n === 1 ? AUTHOR : APAGED;
-  write("author/" + SITE.author.slug + "/" + (n === 1 ? "" : "page/" + n + "/") + "index.html",
-    relLinks(fill(t, { CARDS: cards, PAGE: String(n) }), "author/" + SITE.author.slug + "/", n));
-}
-
-// Ghost redirected these; a static host can't, so leave a page that forwards (and tells search engines where the page lives).
-const forward = (to) => '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Redirecting…</title><link rel="canonical" href="' + to +
-  '"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=' + to + '"></head><body><a href="' + to + '">' + to + "</a></body></html>\n";
-write("page/1/index.html", forward(BASE));
-write("author/" + SITE.author.slug + "/page/1/index.html", forward(BASE + "author/" + SITE.author.slug + "/"));
-write("amp/index.html", forward(BASE));
+write("index.html", fill(HOME, { CARDS: posts.map((p, i) => (i && i % 100 === 0 ? "\n" : "") + card(p)).join("") }));
 
 // RSS: the 15 newest posts, as Ghost's feed did. Ghost ran each post's HTML through cheerio,
 // which writes quotes, apostrophes and every non-ASCII character as entities, and cut the
@@ -289,9 +256,6 @@ function rss(title, selfUrl) {
     '<atom:link href="' + selfUrl + '" rel="self" type="application/rss+xml"/><ttl>60</ttl>' + items + "</channel></rss>";
 }
 write("rss/index.html", rss(SITE.title, BASE + "rss/"));
-write("feed/index.html", rss(SITE.title, BASE + "rss/")); // Ghost redirected /feed/ to /rss/; GitHub Pages can't redirect, so serve the feed itself
-write("rss.xml", rss(SITE.title, BASE + "rss/")); // same feed with an XML file type, for readers that insist
-write("author/" + SITE.author.slug + "/rss/index.html", rss(SITE.author.name + " - " + SITE.title, BASE + "author/" + SITE.author.slug + "/rss/"));
 
 // sitemaps
 const SM = '<?xml version="1.0" encoding="UTF-8"?><?xml-stylesheet type="text/xsl" href="//www.ashwingoyal.com/sitemap.xsl"?>';
@@ -301,16 +265,13 @@ const postsLastmod = utc(byUpdated[0].updated_at);
 write("sitemap-posts.xml", SM + URLSET + byUpdated.map((p) => "<url><loc>" + p.url + "</loc><lastmod>" + utc(p.updated_at) + "</lastmod></url>").join("") + "</urlset>");
 const pagesXml = fs.readFileSync(path.join(ROOT, "templates/sitemap-pages.xml"), "utf8").replace("{{NOW}}", NOW.toISOString());
 write("sitemap-pages.xml", pagesXml);
-const authorLastmod = SITE.author.updated_at && SITE.author.updated_at > postsLastmod ? SITE.author.updated_at : postsLastmod;
-write("sitemap-authors.xml", SM + URLSET + "<url><loc>" + BASE + "author/" + SITE.author.slug + "/</loc><lastmod>" + authorLastmod + "</lastmod></url></urlset>");
 write("sitemap.xml", SM + '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
   "<sitemap><loc>" + BASE + "sitemap-pages.xml</loc><lastmod>" + NOW.toISOString() + "</lastmod></sitemap>" +
-  "<sitemap><loc>" + BASE + "sitemap-posts.xml</loc><lastmod>" + postsLastmod + "</lastmod></sitemap>" +
-  "<sitemap><loc>" + BASE + "sitemap-authors.xml</loc><lastmod>" + authorLastmod + "</lastmod></sitemap></sitemapindex>");
+  "<sitemap><loc>" + BASE + "sitemap-posts.xml</loc><lastmod>" + postsLastmod + "</lastmod></sitemap></sitemapindex>");
 
 // the index Ghost's search box downloads (served from the same path, so the search script still works)
 write("ghost/api/content/search-index/posts/index.html", JSON.stringify({
   posts: [...posts].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)).map((p) => ({ id: p.id, slug: p.slug, title: p.title, excerpt: p.excerptText, url: p.url, updated_at: p.updated_at, visibility: "public" })),
 }));
 
-console.log("built " + posts.length + " posts, " + pages + " listing pages into " + path.relative(process.cwd(), OUT) + "/");
+console.log("built " + posts.length + " posts into " + path.relative(process.cwd(), OUT) + "/");
