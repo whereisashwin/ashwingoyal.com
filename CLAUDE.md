@@ -14,9 +14,10 @@ asks Claude for changes and doesn't edit files themselves.
 - `static/`: copied as-is. It holds the theme (`assets/`, `public/`), images (`content/images/`), the two
   standalone pages (`baby-essentials/`, `essential-books/`: edit their `index.html` directly),
   `404.html`, `robots.txt`, `CNAME`, and the search box's author/tag index.
-- `scripts/build.mjs`: zero-dependency Node build into `_site/`. It writes posts, the home page (every post),
-  `/rss/`, the sitemaps, and the search index.
-- `scripts/check.mjs`: fails if any internal link or sitemap URL points nowhere, or if the feed or a sitemap is malformed.
+- `scripts/build.mjs`: zero-dependency Node build into `_site/`. It writes posts, `/archive/` (every post, the
+  old Ghost home list), the home page (`templates/home.html`, a hand-written page copied as-is), the sitemaps,
+  and the search index.
+- `scripts/check.mjs`: fails if any internal link or sitemap URL points nowhere, or if a sitemap is malformed.
 - `scripts/preview.mjs`: run by the workflow; if Pages has no custom domain yet, rewrites links for the
   `whereisashwin.github.io/ashwingoyal.com/` address and marks pages noindex. A no-op on www.ashwingoyal.com.
 - The custom domain lives in the repo's Pages settings; `static/CNAME` is informational for Actions deploys.
@@ -34,7 +35,7 @@ asks Claude for changes and doesn't edit files themselves.
 - Write characters directly (— ’ … é) rather than named entities; the build rejects entity names it doesn't know.
 - There are no drafts or scheduling: any file in `content/posts/` is published on the next push, even with a future date.
   Keep drafts out of the folder, and give each post its own `published_at` (times must include `Z` or an offset like `+05:30`).
-- Slugs are lowercase letters, digits and hyphens. `rss`, `ghost`, `content`, `assets` and `public` are reserved.
+- Slugs are lowercase letters, digits and hyphens. `archive`, `ghost`, `content`, `assets` and `public` are reserved.
 - **Images:** put them under `static/content/images/YYYY/MM/` and reference them as `/content/images/...`.
 - Before committing, run `node scripts/build.mjs && node scripts/check.mjs`. Then commit to `main` and push, and the site updates in a minute or two.
 
@@ -42,14 +43,14 @@ asks Claude for changes and doesn't edit files themselves.
 
 Before the December 2026 trim (below), the generator was checked against a full crawl of the Ghost site: all 395 files matched byte for byte, apart from
 build timestamps. The odd-looking rules in `build.mjs` (50-word excerpts counted the way `downsize` counts them,
-the home list breaking every 100 cards, RSS entity encoding) reproduce
+the archive list breaking every 100 cards) reproduce
 what Ghost did. Keep them. Three old posts carry an `excerpt:` line holding Ghost's exact excerpt, because
 their list or heading markup produced a slightly different plain text. New posts don't need one.
 
 Trimmed on purpose in December 2026, so these Ghost URLs now 404: `/about/`, the `/page/N/` and
-`/author/ashwin/…` listings (pages and feed), and the `/feed/`, `/rss.xml`, `/amp/` aliases. The sitemaps list
-the home page, the two standalone pages and every post. Only `/rss/` remains as a feed; GitHub Pages serves it
-as text/html, feed readers cope, and the URL must not change.
+`/author/ashwin/…` listings, every feed (`/rss/`, `/feed/`, `/rss.xml`) and `/amp/`. The post list that was the
+home page now lives at `/archive/`, and the home page is a short placeholder (`templates/home.html`, plain HTML
+and inline CSS: edit it directly). The sitemaps list the home page, `/archive/`, the two standalone pages and every post.
 
 Ghost features not carried over: the admin editor, members/newsletters (already off), comments (already off),
 and the `/ghost/` admin URLs. The hidden search button still works because its index is published at the same path.

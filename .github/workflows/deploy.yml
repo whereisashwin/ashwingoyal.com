@@ -33,8 +33,8 @@ jobs:
         run: |
           echo "Pages address: ${{ steps.pages.outputs.base_url }}"
           if [[ "${{ steps.pages.outputs.base_url }}" == *"//www.ashwingoyal.com"* ]]; then
-            ! grep -q 'noindex, nofollow' _site/index.html
-            grep -q 'href="/assets/built/screen.css' _site/index.html
+            ! grep -q 'noindex, nofollow' _site/index.html _site/archive/index.html
+            grep -q 'href="/assets/built/screen.css' _site/archive/index.html
           fi
       - uses: actions/upload-pages-artifact@v4
         with:

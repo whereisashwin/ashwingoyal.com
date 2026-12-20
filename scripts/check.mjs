@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.resolve(ROOT, process.argv[2] || "_site");
 const HOST = /^https:\/\/www\.ashwingoyal\.com/;
-const IGNORE = ["/webmentions/receive/"]; // Ghost-only endpoint named in every page's <head>; harmless
+const IGNORE = [];
 const problems = [];
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
@@ -36,7 +36,7 @@ for (const f of fs.readdirSync(path.join(ROOT, "content/posts"))) {
   else if (!fs.readFileSync(page, "utf8").includes('<link rel="canonical" href="https://www.ashwingoyal.com/' + slug + '/">')) problems.push("post " + slug + " was overwritten by something else");
 }
 
-for (const f of ["rss/index.html", "sitemap.xml", "sitemap-posts.xml", "sitemap-pages.xml"]) {
+for (const f of ["sitemap.xml", "sitemap-posts.xml", "sitemap-pages.xml"]) {
   const t = fs.readFileSync(path.join(OUT, f), "utf8");
   if (!t.startsWith('<?xml version="1.0" encoding="UTF-8"?>')) problems.push(f + " is not XML");
   const open = (t.match(/<(item|url|sitemap)>/g) || []).length, close = (t.match(/<\/(item|url|sitemap)>/g) || []).length;

@@ -29,7 +29,7 @@ const hbs = (s) => String(s).replace(/[&<>"'`=]/g, (c) => ({ "&": "&amp;", "<": 
 const lodash = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- content ----------
-const RESERVED = ["rss", "ghost", "content", "assets", "public"];
+const RESERVED = ["archive", "ghost", "content", "assets", "public"];
 function parsePost(file) {
   const raw = fs.readFileSync(file, "utf8");
   const m = raw.match(/^---\n([\s\S]*?)\n---\n/);
@@ -109,7 +109,6 @@ function readingMinutes(html) {
 const ymd = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 const label = (iso) => new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "short", day: "numeric" }).format(new Date(iso));
 const utc = (iso) => new Date(iso).toISOString();
-const rfc822 = (iso) => new Date(iso).toUTCString();
 
 // ---------- output ----------
 function write(rel, body) {
@@ -182,80 +181,14 @@ posts.forEach((p, i) => {
   }));
 });
 
-// The home page lists every post. (Ghost also had /page/N/ and /author/ashwin/ listings; they were
-// dropped on purpose in December 2026, so their URLs now 404.)
-const HOME = tpl("home.html");
-// Ghost fetched the home list 100 posts at a time, which left a line break between batches.
-write("index.html", fill(HOME, { CARDS: posts.map((p, i) => (i && i % 100 === 0 ? "\n" : "") + card(p)).join("") }));
+// /archive/ lists every post, the way Ghost's home page did. (Ghost also had /page/N/, /author/ashwin/
+// and /rss/; they were dropped on purpose in December 2026, so their URLs now 404.)
+const ARCHIVE = tpl("archive.html");
+// Ghost fetched the list 100 posts at a time, which left a line break between batches.
+write("archive/index.html", fill(ARCHIVE, { CARDS: posts.map((p, i) => (i && i % 100 === 0 ? "\n" : "") + card(p)).join("") }));
 
-// RSS: the 15 newest posts, as Ghost's feed did. Ghost ran each post's HTML through cheerio,
-// which writes quotes, apostrophes and every non-ASCII character as entities, and cut the
-// <description> at 50 words of that HTML with `downsize`.
-const encodeXML = (s) => s.replace(/[&<>"']|[^\x00-\x7f]/gu, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c] || "&#x" + c.codePointAt(0).toString(16).toUpperCase() + ";"));
-function cheerioHtml(html) {
-  return html.replace(new RegExp("(" + TAG.source + ")|([^<]+|<)", "g"), (m, tag, text) => {
-    if (text !== undefined) return encodeXML(decode(text));
-    if (tag.startsWith("<!--")) return tag;
-    return tag.replace(/(\s[\w:-]+=)"([^"]*)"/g, (mm, k, v) => k + '"' + decode(v).replace(/[&"]|[^\x00-\x7f]/gu, (c) => ({ "&": "&amp;", '"': "&quot;" }[c] || "&#x" + c.codePointAt(0).toString(16).toUpperCase() + ";")) + '"');
-  });
-}
-// downsize(html, {words: 50}) — the tag-aware word cut Ghost used.
-const VOID = ["area", "base", "br", "col", "command", "embed", "hr", "img", "input", "keygen", "link", "meta", "param", "source", "track", "wbr"];
-function downsizeHtml(text, limit = 50) {
-  const tagName = (t) => ((t || "").match(/<\/*([a-z0-9:\-_]+)/i) || [])[1] || null;
-  const stack = []; let state = 0, buf = "", out = "", count = 0, inWord = false;
-  const tick = (ch) => { const w = WORD.test(ch); if (w !== inWord) { inWord = w; if (!w) count++; } };
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (state !== 0) buf += ch;
-    let handled = false;
-    if (ch === "<") {
-      if (state === 0 && /[a-z0-9\-_/!]/.test(text[i + 1] || "")) {
-        if (count >= limit) break;
-        state = 1; buf += ch;
-      }
-    } else if (ch === '"') {
-      if (state === -1) state = 1; else if (state !== -2 && state !== 0) state = -1;
-    } else if (ch === "'") {
-      if (state === -2) state = 1; else if (state !== -1 && state !== 0) state = -2;
-    } else if (ch === ">" && state === 1) {
-      state = 0; out += buf;
-      const name = tagName(buf);
-      if (/<\s*\//.test(buf)) { if (tagName(stack[stack.length - 1]) === name) stack.pop(); }
-      else if (!VOID.includes(name) && !/\/\s*>$/.test(buf)) stack.push(buf);
-      buf = "";
-      if (count < limit) { tick(""); handled = true; }
-    }
-    if (handled) continue;
-    if (state === 0) {
-      if (count >= limit) break;
-      tick(ch);
-      out += ch;
-    }
-  }
-  out = out.trim() + buf;
-  while (stack.length) { const n = tagName(stack.pop()); if (n) out += "</" + n + ">"; }
-  return out;
-}
-// CDATA can't contain "]]>", so split it the way Ghost's feed library did.
-const cdata = (s) => "<![CDATA[" + String(s).replace(/]]>/g, "]]]]><![CDATA[>") + "]]>";
-function rss(title, selfUrl) {
-  const items = posts.slice(0, 15).map((p) => {
-    const html = cheerioHtml(p.html);
-    return "<item><title>" + cdata(p.title) + "</title>" +
-      "<description>" + cdata(p.custom_excerpt || p.meta_description || downsizeHtml(html)) + "</description>" +
-      "<link>" + p.url + "</link><guid isPermaLink=\"false\">" + p.id + "</guid>" +
-      "<dc:creator><![CDATA[" + SITE.author.name + "]]></dc:creator>" +
-      "<pubDate>" + rfc822(p.published_at) + "</pubDate>" +
-      "<content:encoded>" + cdata(html) + "</content:encoded></item>";
-  }).join("");
-  return '<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>' +
-    "<title><![CDATA[" + title + "]]></title><description><![CDATA[" + SITE.description + "]]></description>" +
-    "<link>" + BASE + "</link><image><url>" + BASE + "favicon.png</url><title>" + title + "</title><link>" + BASE + "</link></image>" +
-    "<generator>Ghost 5.130</generator><lastBuildDate>" + NOW.toUTCString() + "</lastBuildDate>" +
-    '<atom:link href="' + selfUrl + '" rel="self" type="application/rss+xml"/><ttl>60</ttl>' + items + "</channel></rss>";
-}
-write("rss/index.html", rss(SITE.title, BASE + "rss/"));
+// The home page is a hand-written placeholder; templates/home.html is copied as-is.
+write("index.html", tpl("home.html"));
 
 // sitemaps
 const SM = '<?xml version="1.0" encoding="UTF-8"?><?xml-stylesheet type="text/xsl" href="//www.ashwingoyal.com/sitemap.xsl"?>';
@@ -263,7 +196,7 @@ const URLSET = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmln
 const byUpdated = [...posts].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
 const postsLastmod = utc(byUpdated[0].updated_at);
 write("sitemap-posts.xml", SM + URLSET + byUpdated.map((p) => "<url><loc>" + p.url + "</loc><lastmod>" + utc(p.updated_at) + "</lastmod></url>").join("") + "</urlset>");
-const pagesXml = fs.readFileSync(path.join(ROOT, "templates/sitemap-pages.xml"), "utf8").replace("{{NOW}}", NOW.toISOString());
+const pagesXml = fs.readFileSync(path.join(ROOT, "templates/sitemap-pages.xml"), "utf8").replaceAll("{{NOW}}", NOW.toISOString());
 write("sitemap-pages.xml", pagesXml);
 write("sitemap.xml", SM + '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
   "<sitemap><loc>" + BASE + "sitemap-pages.xml</loc><lastmod>" + NOW.toISOString() + "</lastmod></sitemap>" +
